@@ -1,0 +1,303 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Restaurante - Sistema Integral</title>
+
+  <!-- Fuente -->
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;600;700;800&display=swap" rel="stylesheet">
+
+  <!-- Estilos -->
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <div class="app">
+    <!-- SIDEBAR -->
+    <aside class="sidebar card" aria-label="Navegación principal">
+      <div class="brand">
+        <div class="logo">SB</div>
+        <div>
+          <h1>Restaurante Sabor Manaba</h1>
+          <div class="muted-small">Panel integral</div>
+        </div>
+      </div>
+
+      <div class="search">
+        <input id="globalSearch" class="searchInput" placeholder="Buscar (pedidos, platos, personal)..." />
+      </div>
+
+      <nav class="nav" role="navigation" aria-label="Secciones">
+        <button class="active" data-view="dashboard">📊 Panel</button>
+        <button data-view="orders">🧾 Pedidos <span class="badge" id="badgeOrders">0</span></button>
+        <button data-view="menu">🍽️ Menú</button>
+        <button data-view="inventory">📦 Inventario</button>
+        <button data-view="tables">🪑 Mesas</button>
+        <button data-view="staff">👥 Personal</button>
+        <button data-view="reports">📈 Reportes</button>
+        <button data-view="settings">⚙️ Ajustes</button>
+      </nav>
+
+      <div class="small">
+        <div class="small muted">Usuario: <strong id="currentUser">Admin</strong></div>
+        <div style="margin-top:8px;display:flex;gap:6px;">
+          <button class="btn" id="btnExport">Exportar datos</button>
+          <button class="btn ghost" id="btnImport">Importar</button>
+        </div>
+      </div>
+    </aside>
+
+    <!-- MAIN -->
+    <main class="main">
+      <div class="topbar">
+        <div style="display:flex;flex-direction:column">
+          <div style="display:flex;gap:12px;align-items:center">
+            <h2 id="titleView">Panel</h2>
+            <div class="muted-small" id="subtitleView">Resumen rápido</div>
+          </div>
+          <div class="muted-small">Fecha: <span id="nowDate"></span></div>
+        </div>
+
+        <div class="toolbar card">
+          <div style="display:flex;gap:8px;align-items:center">
+            <div class="muted-small">Rol:</div>
+            <select id="roleSelect">
+              <option value="admin">Admin</option>
+              <option value="cajero">Cajero</option>
+              <option value="cocinero">Cocinero</option>
+            </select>
+          </div>
+        </div>
+      </div>
+
+      <!-- VISTAS -->
+      <section id="viewContainer">
+
+        <!-- DASHBOARD -->
+        <div id="dashboard" class="view">
+          <div class="grid">
+            <div class="card kpi">
+              <h3>Ventas (hoy)</h3>
+              <div class="value" id="kpiSales">$0.00</div>
+              <div class="muted-small">Pedidos completados hoy: <strong id="kpiOrders">0</strong></div>
+            </div>
+            <div class="card kpi">
+              <h3>Mesas activas</h3>
+              <div class="value" id="kpiTables">0</div>
+              <div class="muted-small">Mesas ocupadas / totales</div>
+            </div>
+            <div class="card kpi">
+              <h3>Inventario crítico</h3>
+              <div class="value" id="kpiInventory">0 ítems</div>
+              <div class="muted-small">Productos con bajo stock</div>
+            </div>
+          </div>
+
+          <div style="display:flex;gap:12px;margin-top:12px;flex-wrap:wrap">
+            <div class="card" style="flex:1;min-width:320px">
+              <div style="display:flex;align-items:center;justify-content:space-between">
+                <h3>Últimos pedidos</h3>
+                <div class="muted-small">Actualizado</div>
+              </div>
+              <div id="latestOrders" style="margin-top:12px"></div>
+            </div>
+
+            <div class="card" style="width:420px;min-width:280px">
+              <h3>Estado de mesas</h3>
+              <div id="floormap" class="floor" style="margin-top:12px"></div>
+            </div>
+          </div>
+        </div>
+
+        <!-- ORDERS -->
+        <div id="orders" class="view" style="display:none">
+          <div style="display:flex;gap:12px;align-items:center;justify-content:space-between">
+            <h3>Gestión de pedidos</h3>
+            <div class="flex">
+              <button class="btn" id="btnNewOrder">+ Nuevo pedido</button>
+              <select id="filterOrders"><option value="all">Todos</option><option value="open">Abiertos</option><option value="done">Completados</option><option value="canceled">Cancelados</option></select>
+            </div>
+          </div>
+
+          <div style="display:flex;gap:12px;margin-top:12px;flex-wrap:wrap">
+            <div class="card" style="flex:1;min-width:320px">
+              <h4>Lista de pedidos</h4>
+              <div style="margin-top:12px;overflow:auto;max-height:420px">
+                <table id="ordersTable" aria-live="polite">
+                  <thead><tr><th>ID</th><th>Mesa</th><th>Items</th><th>Total</th><th>Estado</th><th>Acciones</th></tr></thead>
+                  <tbody></tbody>
+                </table>
+              </div>
+            </div>
+
+            <div class="card" style="width:360px;min-width:280px">
+              <h4>Crear / Editar pedido</h4>
+              <div style="margin-top:12px">
+                <div class="form-row">
+                  <div class="field"><label>Seleccionar mesa</label>
+                    <select id="orderTableSelect"></select>
+                  </div>
+                  <div class="field"><label>Atendido por</label><select id="orderStaffSelect"></select></div>
+                </div>
+
+                <div style="margin-top:8px">
+                  <label>Agregar producto</label>
+                  <div style="display:flex;gap:8px">
+                    <select id="orderProductSelect"></select>
+                    <input id="orderQty" type="number" min="1" value="1" style="width:84px" />
+                    <button class="btn" id="btnAddItem">Agregar</button>
+                  </div>
+                </div>
+
+                <div style="margin-top:10px">
+                  <table style="width:100%" id="orderItemsTable"><thead><tr><th>Producto</th><th>Cant</th><th>Subtotal</th><th></th></tr></thead><tbody></tbody></table>
+                </div>
+
+                <div style="margin-top:10px;display:flex;gap:8px;align-items:center">
+                  <div class="muted">Total:</div>
+                  <div id="orderTotal" style="font-weight:800;margin-left:6px">$0.00</div>
+                  <div class="right" style="margin-left:auto;display:flex;gap:8px">
+                    <button class="btn ghost" id="btnClearOrder">Limpiar</button>
+                    <button class="btn" id="btnSaveOrder">Guardar pedido</button>
+                  </div>
+                </div>
+
+              </div>
+            </div>
+
+          </div>
+        </div>
+
+        <!-- MENU -->
+        <div id="menu" class="view" style="display:none">
+          <div style="display:flex;justify-content:space-between;align-items:center">
+            <h3>Menú / Platos</h3>
+            <button class="btn" id="btnAddMenu">+ Nuevo plato</button>
+          </div>
+
+          <div style="margin-top:12px;display:flex;gap:12px;flex-wrap:wrap">
+            <div class="card" style="flex:1;min-width:320px">
+              <table id="menuTable"><thead><tr><th>Nombre</th><th>Precio</th><th>Stock</th><th>Categoria</th><th>Acciones</th></tr></thead><tbody></tbody></table>
+            </div>
+
+            <div class="card" style="width:360px;min-width:280px">
+              <h4>Formulario plato</h4>
+              <div style="margin-top:12px">
+                <div class="field"><label>Nombre</label><input id="menuName" /></div>
+                <div class="field"><label>Precio</label><input id="menuPrice" type="number" min="0" step="0.01" /></div>
+                <div class="field"><label>Stock (cantidad)</label><input id="menuStock" type="number" min="0" /></div>
+                <div class="field"><label>Categoria</label><input id="menuCategory" /></div>
+                <div style="display:flex;gap:8px;margin-top:8px">
+                  <button class="btn" id="btnSaveMenu">Guardar</button>
+                  <button class="btn ghost" id="btnClearMenu">Limpiar</button>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- INVENTORY -->
+        <div id="inventory" class="view" style="display:none">
+          <div style="display:flex;justify-content:space-between;align-items:center">
+            <h3>Inventario</h3>
+            <button class="btn" id="btnAddStock">+ Añadir insumo</button>
+          </div>
+
+          <div style="margin-top:12px">
+            <div class="card">
+              <table id="inventoryTable"><thead><tr><th>Nombre</th><th>Cantidad</th><th>Unidad</th><th>Min</th><th>Acciones</th></tr></thead><tbody></tbody></table>
+            </div>
+          </div>
+        </div>
+
+        <!-- TABLES -->
+        <div id="tables" class="view" style="display:none">
+          <div style="display:flex;justify-content:space-between;align-items:center">
+            <h3>Mesas (Plano)</h3>
+            <button class="btn" id="btnAddTable">+ Nueva mesa</button>
+          </div>
+          <div style="margin-top:12px">
+            <div class="card">
+              <div id="tablesList" class="floor"></div>
+            </div>
+          </div>
+        </div>
+
+        <!-- STAFF -->
+        <div id="staff" class="view" style="display:none">
+          <div style="display:flex;justify-content:space-between;align-items:center">
+            <h3>Personal</h3>
+            <button class="btn" id="btnAddStaff">+ Agregar miembro</button>
+          </div>
+          <div style="margin-top:12px;display:flex;gap:12px">
+            <div class="card" style="flex:1;min-width:320px">
+              <table id="staffTable"><thead><tr><th>Nombre</th><th>Rol</th><th>Teléfono</th><th>Acciones</th></tr></thead><tbody></tbody></table>
+            </div>
+            <div class="card" style="width:320px;min-width:240px">
+              <h4>Formulario</h4>
+              <div style="margin-top:12px">
+                <div class="field"><label>Nombre</label><input id="staffName" /></div>
+                <div class="field"><label>Rol</label><select id="staffRole"><option value="mesero">Mesero</option><option value="cocinero">Cocinero</option><option value="cajero">Cajero</option></select></div>
+                <div class="field"><label>Teléfono</label><input id="staffPhone" /></div>
+                <div style="display:flex;gap:8px;margin-top:8px">
+                  <button class="btn" id="btnSaveStaff">Guardar</button>
+                  <button class="btn ghost" id="btnClearStaff">Limpiar</button>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- REPORTS -->
+        <div id="reports" class="view" style="display:none">
+          <div style="display:flex;justify-content:space-between;align-items:center">
+            <h3>Reportes</h3>
+            <div class="muted-small">Genera reportes de ventas por periodo</div>
+          </div>
+
+          <div style="margin-top:12px;display:flex;gap:12px;flex-wrap:wrap">
+            <div class="card" style="flex:1;min-width:320px">
+              <h4>Resumen</h4>
+              <div style="display:flex;gap:12px;margin-top:10px">
+                <div><label>Desde</label><input type="date" id="reportFrom" /></div>
+                <div><label>Hasta</label><input type="date" id="reportTo" /></div>
+                <div style="align-self:end"><button class="btn" id="btnGenReport">Generar</button></div>
+              </div>
+
+              <div style="margin-top:12px" id="reportResults"></div>
+            </div>
+
+            <div class="card" style="width:420px;min-width:260px">
+              <h4>Ventas (gráfico)</h4>
+              <canvas id="salesChart" width="400" height="240"></canvas>
+              <div class="muted-small" style="margin-top:6px">Barra simple generada con canvas</div>
+            </div>
+          </div>
+        </div>
+
+        <!-- SETTINGS -->
+        <div id="settings" class="view" style="display:none">
+          <div class="card">
+            <h3>Ajustes</h3>
+            <div style="margin-top:12px">
+              <div class="field"><label>Nombre del restaurante</label><input id="settingName" /></div>
+              <div class="field"><label>Moneda</label><input id="settingCurrency" value="USD" /></div>
+              <div style="display:flex;gap:8px;margin-top:8px">
+                <button class="btn" id="btnSaveSettings">Guardar</button>
+                <button class="btn ghost" id="btnResetData">Resetear datos</button>
+              </div>
+            </div>
+          </div>
+        </div>
+
+      </section>
+
+      <div class="footer">Restaurante La caserita • Mock app — Frontend demo</div>
+    </main>
+  </div>
+
+  <!-- Lógica JS -->
+  <script src="app.js"></script>
+</body>
+</html>
